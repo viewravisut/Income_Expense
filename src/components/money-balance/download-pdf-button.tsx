@@ -30,10 +30,10 @@ export function DownloadPDFButton({
 }: DownloadPDFButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("th-TH", {
-      style: "currency",
-      currency: "THB",
+  const formatCurrencyForPDF = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
@@ -53,9 +53,9 @@ export function DownloadPDFButton({
 
       // Summary
       doc.setFontSize(12);
-      doc.text(`Total Income: ${formatCurrency(income)}`, 14, 32);
-      doc.text(`Total Expenses: ${formatCurrency(expense)}`, 14, 40);
-      doc.text(`Balance: ${formatCurrency(income - expense)}`, 14, 48);
+      doc.text(`Total Income: ${formatCurrencyForPDF(income)}`, 14, 32);
+      doc.text(`Total Expenses: ${formatCurrencyForPDF(expense)}`, 14, 40);
+      doc.text(`Balance: ${formatCurrencyForPDF(income - expense)}`, 14, 48);
 
       // Table
       const tableColumn = ["Date", "Type", "Category", "Amount"];
@@ -68,7 +68,7 @@ export function DownloadPDFButton({
                 formatDate(transaction.date),
                 transaction.type,
                 transaction.category,
-                formatCurrency(transaction.amount)
+                formatCurrencyForPDF(transaction.amount)
             ];
             tableRows.push(transactionData);
         });
