@@ -27,9 +27,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <div className="min-h-screen bg-background">
-            {children}
-          </div>
+          {children}
           <Toaster />
         </ThemeProvider>
       </body>

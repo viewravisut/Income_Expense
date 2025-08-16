@@ -22,13 +22,14 @@ export default function Home() {
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const { setTheme, theme } = useTheme();
   const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsClient(true);
+    setSelectedDate(new Date());
 
     const storedProfiles = localStorage.getItem("profiles");
     if (storedProfiles) {
@@ -107,6 +108,7 @@ export default function Home() {
   };
   
   const monthlyTransactions = useMemo(() => {
+    if (!selectedDate) return [];
     const start = startOfMonth(selectedDate);
     const end = endOfMonth(selectedDate);
     return transactions.filter(t => isWithinInterval(new Date(t.date), { start, end }));
@@ -124,6 +126,8 @@ export default function Home() {
   }, [monthlyTransactions]);
 
   const dailyAllowance = useMemo(() => {
+    if (!selectedDate) return 0;
+    
     const today = new Date();
     const isCurrentMonth = today.getFullYear() === selectedDate.getFullYear() && today.getMonth() === selectedDate.getMonth();
     
@@ -146,19 +150,19 @@ export default function Home() {
   };
   
   const handlePreviousMonth = () => {
-    setSelectedDate(prev => subMonths(prev, 1));
+    setSelectedDate(prev => prev ? subMonths(prev, 1) : null);
   };
 
   const handleNextMonth = () => {
-    setSelectedDate(prev => addMonths(prev, 1));
+    setSelectedDate(prev => prev ? addMonths(prev, 1) : null);
   };
 
-  if (!isClient) {
-    return null; // Render nothing on the server
+  if (!isClient || !selectedDate) {
+    return null; // Render nothing on the server or before client-side state is initialized
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-background">
       <header className="py-6 px-4 md:px-8">
         <div className="container mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -260,8 +264,8 @@ export default function Home() {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-3 lg:items-stretch gap-8 mb-8">
-              <div className="lg:col-span-1">
-                <Card className="h-full">
+              <div className="lg:col-span-1 flex">
+                <Card className="h-full w-full">
                   <CardHeader>
                     <CardTitle className="font-headline text-2xl">
                       Add Transaction
@@ -272,8 +276,8 @@ export default function Home() {
                   </CardContent>
                 </Card>
               </div>
-              <div className="lg:col-span-2">
-                <Card ref={monthlyOverviewRef} className="h-full">
+              <div className="lg:col-span-2 flex">
+                <Card ref={monthlyOverviewRef} className="h-full w-full">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-4">
                         <CardTitle className="font-headline text-2xl">
