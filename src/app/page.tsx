@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { PiggyBank, Calendar, Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
 
@@ -8,6 +8,7 @@ import { TransactionForm } from "@/components/money-balance/transaction-form";
 import { TransactionTable } from "@/components/money-balance/transaction-table";
 import { AIBudgetTool } from "@/components/money-balance/ai-budget-tool";
 import { ProfileSwitcher } from "@/components/money-balance/profile-switcher";
+import { DownloadPDFButton } from "@/components/money-balance/download-pdf-button";
 import type { Transaction, Profile } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export default function Home() {
   const [isClient, setIsClient] = useState(false);
   const [today, setToday] = useState<Date | null>(null);
   const { setTheme, theme } = useTheme();
+  const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -231,12 +233,15 @@ export default function Home() {
                 </Card>
               </div>
               <div className="lg:col-span-2">
-                <Card>
+                <Card ref={monthlyOverviewRef}>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="font-headline text-2xl">
                       Monthly Overview
                     </CardTitle>
-                    <AIBudgetTool transactions={transactions} />
+                    <div className="flex items-center gap-2">
+                      <AIBudgetTool transactions={transactions} />
+                      <DownloadPDFButton elementRef={monthlyOverviewRef} />
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <TransactionTable
