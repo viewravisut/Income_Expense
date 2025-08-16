@@ -5,3 +5,8 @@ export type Transaction = {
   amount: number;
   date: string;
 };
+
+export type Profile = {
+  id: string;
+  name: string;
+};
