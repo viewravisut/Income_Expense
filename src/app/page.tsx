@@ -248,11 +248,7 @@ export default function Home() {
               </Card>
             </div>
             
-            <div className="mb-8">
-                <OverviewChart income={income} expense={expense} />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
               <div className="lg:col-span-1">
                 <Card className="sticky top-8">
                   <CardHeader>
@@ -284,6 +280,10 @@ export default function Home() {
                   </CardContent>
                 </Card>
               </div>
+            </div>
+
+            <div className="mb-8">
+                <OverviewChart income={income} expense={expense} />
             </div>
           </>
         )}
