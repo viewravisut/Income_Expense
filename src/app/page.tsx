@@ -13,6 +13,7 @@ import type { Transaction, Profile } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { OverviewChart } from "@/components/money-balance/overview-chart";
 
 export default function Home() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -28,53 +29,55 @@ export default function Home() {
     setToday(new Date());
 
     const storedProfiles = localStorage.getItem("profiles");
-    const initialProfiles = storedProfiles ? JSON.parse(storedProfiles) : [];
-    setProfiles(initialProfiles);
+    if (storedProfiles) {
+      const initialProfiles = JSON.parse(storedProfiles);
+      setProfiles(initialProfiles);
 
-    const storedProfileId = localStorage.getItem("currentProfileId");
-    if (storedProfileId) {
+      const storedProfileId = localStorage.getItem("currentProfileId");
+      if (storedProfileId) {
         const parsedProfileId = JSON.parse(storedProfileId);
-        // Ensure the stored profile ID is valid
         if (initialProfiles.some((p: Profile) => p.id === parsedProfileId)) {
-            setCurrentProfileId(parsedProfileId);
+          setCurrentProfileId(parsedProfileId);
         } else if (initialProfiles.length > 0) {
-            setCurrentProfileId(initialProfiles[0].id);
-        } else {
-            setCurrentProfileId(null);
+          setCurrentProfileId(initialProfiles[0].id);
         }
-    } else if (initialProfiles.length > 0) {
+      } else if (initialProfiles.length > 0) {
         setCurrentProfileId(initialProfiles[0].id);
+      }
     }
-
-    const timer = setInterval(() => setToday(new Date()), 1000 * 60); // Update date every minute
-    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
     if (isClient) {
-      localStorage.setItem("profiles", JSON.stringify(profiles));
+      if (profiles.length > 0) {
+        localStorage.setItem("profiles", JSON.stringify(profiles));
+      } else {
+        localStorage.removeItem("profiles");
+      }
     }
   }, [profiles, isClient]);
-  
+
   useEffect(() => {
     if (isClient && currentProfileId) {
       localStorage.setItem("currentProfileId", JSON.stringify(currentProfileId));
-      const storedTransactions = localStorage.getItem(`transactions_${currentProfileId}`);
-      if (storedTransactions) {
-        setTransactions(JSON.parse(storedTransactions));
-      } else {
-        setTransactions([]);
-      }
-    } else if (isClient && !currentProfileId) {
-        setTransactions([]);
+      const storedTransactions = localStorage.getItem(
+        `transactions_${currentProfileId}`
+      );
+      setTransactions(storedTransactions ? JSON.parse(storedTransactions) : []);
+    } else if (isClient) {
+      setTransactions([]);
+      localStorage.removeItem("currentProfileId");
     }
   }, [currentProfileId, isClient]);
 
   useEffect(() => {
     if (isClient && currentProfileId) {
-      localStorage.setItem(`transactions_${currentProfileId}`, JSON.stringify(transactions));
+      localStorage.setItem(
+        `transactions_${currentProfileId}`,
+        JSON.stringify(transactions)
+      );
     }
-  }, [transactions, isClient, currentProfileId]);
+  }, [transactions, currentProfileId, isClient]);
 
   const addTransaction = (transaction: Omit<Transaction, "id" | "date">) => {
     setTransactions((prev) => [
@@ -90,13 +93,13 @@ export default function Home() {
   const deleteTransaction = (id: string) => {
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   };
-  
+
   const createProfile = (name: string) => {
     const newProfile: Profile = { id: crypto.randomUUID(), name };
-    setProfiles(prev => [...prev, newProfile]);
+    setProfiles((prev) => [...prev, newProfile]);
     setCurrentProfileId(newProfile.id);
   };
-  
+
   const selectProfile = (id: string) => {
     setCurrentProfileId(id);
   };
@@ -111,10 +114,14 @@ export default function Home() {
     const balance = income - expense;
     return { income, expense, balance };
   }, [transactions]);
-  
+
   const dailyAllowance = useMemo(() => {
     if (!today) return 0;
-    const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const lastDayOfMonth = new Date(
+      today.getFullYear(),
+      today.getMonth() + 1,
+      0
+    ).getDate();
     const remainingDays = lastDayOfMonth - today.getDate() + 1;
     if (balance <= 0 || remainingDays <= 0) {
       return 0;
@@ -144,28 +151,30 @@ export default function Home() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            <ProfileSwitcher 
+            <ProfileSwitcher
               profiles={profiles}
               currentProfileId={currentProfileId}
               onCreate={createProfile}
               onSelect={selectProfile}
             />
-             <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              >
-                <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                <span className="sr-only">Toggle theme</span>
-              </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+              <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+              <span className="sr-only">Toggle theme</span>
+            </Button>
           </div>
         </div>
       </header>
       <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
         {!currentProfileId ? (
           <Card className="text-center p-8">
-            <CardTitle className="font-headline text-2xl mb-4">Welcome to MoneyBalance</CardTitle>
+            <CardTitle className="font-headline text-2xl mb-4">
+              Welcome to MoneyBalance
+            </CardTitle>
             <CardContent>
               <p>Create a profile to start tracking your finances.</p>
             </CardContent>
@@ -175,23 +184,33 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <Card>
                 <CardHeader>
-                  <CardTitle className="font-headline text-xl">Total Income</CardTitle>
+                  <CardTitle className="font-headline text-xl">
+                    Total Income
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-positive">{formatCurrency(income)}</p>
+                  <p className="text-3xl font-bold text-positive">
+                    {formatCurrency(income)}
+                  </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="font-headline text-xl">Total Expenses</CardTitle>
+                  <CardTitle className="font-headline text-xl">
+                    Total Expenses
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-negative">{formatCurrency(expense)}</p>
+                  <p className="text-3xl font-bold text-negative">
+                    {formatCurrency(expense)}
+                  </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="font-headline text-xl">Balance</CardTitle>
+                  <CardTitle className="font-headline text-xl">
+                    Balance
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p
@@ -206,26 +225,40 @@ export default function Home() {
               </Card>
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="font-headline text-xl">Daily Allowance</CardTitle>
-                   <Sun className="h-5 w-5 text-muted-foreground" />
+                  <CardTitle className="font-headline text-xl">
+                    Daily Allowance
+                  </CardTitle>
+                  <Sun className="h-5 w-5 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold">{formatCurrency(dailyAllowance)}</p>
+                  <p className="text-3xl font-bold">
+                    {formatCurrency(dailyAllowance)}
+                  </p>
                   {today && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1 pt-1">
                       <Calendar className="h-3 w-3" />
-                      {today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                      {today.toLocaleDateString("en-US", {
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
                     </p>
                   )}
                 </CardContent>
               </Card>
+            </div>
+            
+            <div className="mb-8">
+                <OverviewChart income={income} expense={expense} />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-1">
                 <Card className="sticky top-8">
                   <CardHeader>
-                    <CardTitle className="font-headline text-2xl">Add Transaction</CardTitle>
+                    <CardTitle className="font-headline text-2xl">
+                      Add Transaction
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <TransactionForm onSubmit={addTransaction} />
