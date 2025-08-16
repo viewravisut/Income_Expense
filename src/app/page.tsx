@@ -259,21 +259,21 @@ export default function Home() {
               </Card>
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-              <div className="lg:col-span-1">
-                <Card className="sticky top-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8 items-stretch">
+              <div className="lg:col-span-1 h-full">
+                <Card className="h-full flex flex-col">
                   <CardHeader>
                     <CardTitle className="font-headline text-2xl">
                       Add Transaction
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="flex-grow">
                     <TransactionForm onSubmit={addTransaction} />
                   </CardContent>
                 </Card>
               </div>
-              <div className="lg:col-span-2">
-                <Card ref={monthlyOverviewRef}>
+              <div className="lg:col-span-2 h-full">
+                <Card ref={monthlyOverviewRef} className="h-full flex flex-col">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-4">
                         <CardTitle className="font-headline text-2xl">
@@ -294,7 +294,7 @@ export default function Home() {
                       <DownloadPDFButton elementRef={monthlyOverviewRef} />
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="flex-grow">
                     <TransactionTable
                       transactions={monthlyTransactions}
                       onDelete={deleteTransaction}
@@ -314,5 +314,3 @@ export default function Home() {
     </div>
   );
 }
-
-    

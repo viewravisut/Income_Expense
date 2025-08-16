@@ -62,14 +62,14 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
     const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return (
-      <div ref={ref}>
+      <div ref={ref} className="h-full flex flex-col">
         {transactions.length === 0 ? (
-          <div className="text-center text-muted-foreground py-16 h-[350px] flex flex-col justify-center">
+          <div className="text-center text-muted-foreground flex-grow flex flex-col justify-center items-center">
             <p className="font-headline text-xl">No transactions for this month.</p>
             <p>Add a new transaction or select a different month.</p>
           </div>
         ) : (
-          <ScrollArea className="h-[350px]">
+          <ScrollArea className="flex-grow">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -137,5 +137,3 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
 );
 
 TransactionTable.displayName = 'TransactionTable';
-
-    
