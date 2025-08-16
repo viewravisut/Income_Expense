@@ -11,7 +11,7 @@ import { AIBudgetTool } from "@/components/money-balance/ai-budget-tool";
 import { ProfileSwitcher } from "@/components/money-balance/profile-switcher";
 import { DownloadPDFButton } from "@/components/money-balance/download-pdf-button";
 import type { Transaction, Profile } from "@/lib/types";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { OverviewChart } from "@/components/money-balance/overview-chart";
@@ -22,15 +22,12 @@ export default function Home() {
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   const { setTheme, theme } = useTheme();
   const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setIsClient(true);
-    setSelectedDate(new Date());
-
     const storedProfiles = localStorage.getItem("profiles");
     if (storedProfiles) {
       const initialProfiles = JSON.parse(storedProfiles);
@@ -48,8 +45,9 @@ export default function Home() {
         setCurrentProfileId(initialProfiles[0].id);
       }
     }
+    setIsClient(true);
   }, []);
-
+  
   useEffect(() => {
     if (isClient) {
       if (profiles.length > 0) {
@@ -150,14 +148,14 @@ export default function Home() {
   };
   
   const handlePreviousMonth = () => {
-    setSelectedDate(prev => prev ? subMonths(prev, 1) : null);
+    setSelectedDate(prev => subMonths(prev, 1));
   };
 
   const handleNextMonth = () => {
-    setSelectedDate(prev => prev ? addMonths(prev, 1) : null);
+    setSelectedDate(prev => addMonths(prev, 1));
   };
 
-  if (!isClient || !selectedDate) {
+  if (!isClient) {
     return null; // Render nothing on the server or before client-side state is initialized
   }
 
@@ -193,9 +191,11 @@ export default function Home() {
       <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
         {!currentProfileId ? (
           <Card className="text-center p-8">
-            <CardTitle className="font-headline text-2xl mb-4">
-              Welcome to MoneyBalance
-            </CardTitle>
+            <CardHeader>
+                <CardTitle className="font-headline text-2xl mb-4">
+                Welcome to MoneyBalance
+                </CardTitle>
+            </CardHeader>
             <CardContent>
               <p>Create a profile to start tracking your finances.</p>
             </CardContent>
@@ -264,7 +264,7 @@ export default function Home() {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-3 lg:items-stretch gap-8 mb-8">
-              <div className="lg:col-span-1 flex">
+              <div className="lg:col-span-1 flex flex-col">
                 <Card className="h-full w-full">
                   <CardHeader>
                     <CardTitle className="font-headline text-2xl">
@@ -276,22 +276,22 @@ export default function Home() {
                   </CardContent>
                 </Card>
               </div>
-              <div className="lg:col-span-2 flex">
+              <div className="lg:col-span-2 flex flex-col">
                 <Card ref={monthlyOverviewRef} className="h-full w-full">
                   <CardHeader className="flex flex-row items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <CardTitle className="font-headline text-2xl">
-                            Monthly Overview
-                        </CardTitle>
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={handlePreviousMonth}>
-                                <ChevronLeft className="h-4 w-4" />
-                            </Button>
-                            <span className="font-medium text-lg w-32 text-center">{format(selectedDate, "MMMM yyyy")}</span>
-                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={handleNextMonth}>
-                                <ChevronRight className="h-4 w-4" />
-                            </Button>
-                        </div>
+                    <div className="flex-1">
+                      <CardTitle className="font-headline text-2xl">
+                        Monthly Overview
+                      </CardTitle>
+                      <div className="flex items-center gap-2 mt-2">
+                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={handlePreviousMonth}>
+                              <ChevronLeft className="h-4 w-4" />
+                          </Button>
+                          <span className="font-medium text-lg w-32 text-center">{format(selectedDate, "MMMM yyyy")}</span>
+                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={handleNextMonth}>
+                              <ChevronRight className="h-4 w-4" />
+                          </Button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <AIBudgetTool transactions={monthlyTransactions} />
