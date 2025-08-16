@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useState } from "react";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +36,7 @@ const formSchema = z.object({
     required_error: "Please select a transaction type.",
   }),
 }).refine(data => {
-    if (data.category === 'other' && !data.customCategory) {
+    if (data.type === 'expense' && data.category === 'other' && !data.customCategory) {
         return false;
     }
     return true;
@@ -74,10 +74,26 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
     },
   });
 
+  const transactionType = form.watch("type");
   const selectedCategory = form.watch("category");
 
+  useEffect(() => {
+    if (transactionType === 'income') {
+      form.setValue('category', 'income');
+    } else {
+      if (form.getValues('category') === 'income') {
+        form.setValue('category', '');
+      }
+    }
+  }, [transactionType, form]);
+
   const handleSubmit = (data: TransactionFormValues) => {
-    const finalCategory = data.category === 'other' ? data.customCategory! : data.category;
+    const finalCategory = data.type === 'income' 
+      ? 'Income' 
+      : data.category === 'other' 
+      ? data.customCategory! 
+      : data.category;
+      
     onSubmit({
         type: data.type,
         category: finalCategory,
@@ -120,14 +136,18 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Category</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+              <Select 
+                onValueChange={field.onChange} 
+                value={field.value}
+                disabled={transactionType === 'income'}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                    {form.getValues("type") === 'income' ? (
+                    {transactionType === 'income' ? (
                          <SelectItem value="income">💰 Income</SelectItem>
                     ) : (
                         categories.map((cat) => (
@@ -142,7 +162,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
             </FormItem>
           )}
         />
-        {selectedCategory === 'other' && (
+        {transactionType === 'expense' && selectedCategory === 'other' && (
             <FormField
             control={form.control}
             name="customCategory"
