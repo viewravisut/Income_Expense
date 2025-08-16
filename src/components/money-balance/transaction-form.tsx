@@ -57,6 +57,8 @@ const categories = [
     { value: "transport", label: "🚌 Transport" },
     { value: "transfer", label: "💸 Transfer" },
     { value: "shopping", label: "🛍️ Shopping" },
+    { value: "entertainment", label: "🎭 Entertainment" },
+    { value: "bills", label: "🧾 Bills" },
     { value: "other", label: "✍️ Other" },
   ];
 
@@ -148,7 +150,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
               <FormItem>
                 <FormLabel>Specify Category</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., Bills, Entertainment" {...field} />
+                  <Input placeholder="e.g., Groceries, Utilities" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
