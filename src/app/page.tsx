@@ -25,7 +25,6 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   const { setTheme, theme } = useTheme();
-  const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -111,7 +110,6 @@ export default function Home() {
   };
   
   const monthlyTransactions = useMemo(() => {
-    if (!selectedDate) return [];
     const start = startOfMonth(selectedDate);
     const end = endOfMonth(selectedDate);
     return transactions.filter(t => isWithinInterval(new Date(t.date), { start, end }));
@@ -279,7 +277,7 @@ export default function Home() {
                 </Card>
               </div>
               <div className="lg:col-span-2 flex flex-col">
-                <Card ref={monthlyOverviewRef} className="h-full w-full">
+                <Card className="h-full w-full">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex-1">
                       <CardTitle className="font-headline text-2xl">
@@ -297,7 +295,12 @@ export default function Home() {
                     </div>
                     <div className="flex items-center gap-2">
                       <AIBudgetTool transactions={monthlyTransactions} />
-                      <DownloadPDFButton elementRef={monthlyOverviewRef} />
+                      <DownloadPDFButton 
+                        transactions={monthlyTransactions}
+                        income={income}
+                        expense={expense}
+                        month={format(selectedDate, "MMMM yyyy")}
+                      />
                     </div>
                   </CardHeader>
                   <CardContent>

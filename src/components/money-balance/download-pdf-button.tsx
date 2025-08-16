@@ -1,39 +1,88 @@
 "use client";
 
 import { useState } from "react";
-import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import "jspdf-autotable";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Transaction } from "@/lib/types";
+import { format } from "date-fns";
 
-interface DownloadPDFButtonProps {
-  elementRef: React.RefObject<HTMLDivElement>;
+// Extend jsPDF with autoTable
+declare module "jspdf" {
+  interface jsPDF {
+    autoTable: (options: any) => jsPDF;
+  }
 }
 
-export function DownloadPDFButton({ elementRef }: DownloadPDFButtonProps) {
+interface DownloadPDFButtonProps {
+  transactions: Transaction[];
+  income: number;
+  expense: number;
+  month: string;
+}
+
+export function DownloadPDFButton({
+  transactions,
+  income,
+  expense,
+  month,
+}: DownloadPDFButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("th-TH", {
+      style: "currency",
+      currency: "THB",
+    }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    return format(new Date(dateString), "yyyy-MM-dd");
+  };
+
   const handleDownload = async () => {
-    if (!elementRef.current) return;
     setIsLoading(true);
 
     try {
-      const canvas = await html2canvas(elementRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: null, 
+      const doc = new jsPDF();
+      
+      // Title
+      doc.setFontSize(18);
+      doc.text(`Monthly Overview for ${month}`, 14, 22);
+
+      // Summary
+      doc.setFontSize(12);
+      doc.text(`Total Income: ${formatCurrency(income)}`, 14, 32);
+      doc.text(`Total Expenses: ${formatCurrency(expense)}`, 14, 40);
+      doc.text(`Balance: ${formatCurrency(income - expense)}`, 14, 48);
+
+      // Table
+      const tableColumn = ["Date", "Type", "Category", "Amount"];
+      const tableRows: (string | number)[][] = [];
+
+      transactions
+        .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .forEach(transaction => {
+            const transactionData = [
+                formatDate(transaction.date),
+                transaction.type,
+                transaction.category,
+                formatCurrency(transaction.amount)
+            ];
+            tableRows.push(transactionData);
+        });
+
+      doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 60,
+        headStyles: { fillColor: [34, 139, 230] }, // Soft Blue from theme
+        theme: 'striped',
       });
 
-      const imgData = canvas.toDataURL("image/png");
+      doc.save(`MoneyBalance-${month.replace(" ", "-")}.pdf`);
 
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "px",
-        format: [canvas.width, canvas.height],
-      });
-
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-      pdf.save("monthly-overview.pdf");
     } catch (error) {
       console.error("Failed to generate PDF", error);
       // You might want to show an error toast here
@@ -43,7 +92,7 @@ export function DownloadPDFButton({ elementRef }: DownloadPDFButtonProps) {
   };
 
   return (
-    <Button onClick={handleDownload} disabled={isLoading} variant="outline">
+    <Button onClick={handleDownload} disabled={isLoading || transactions.length === 0} variant="outline">
       <Download className="mr-2 h-4 w-4" />
       {isLoading ? "Downloading..." : "Download PDF"}
     </Button>
