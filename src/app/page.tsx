@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { PiggyBank, Calendar, Sun } from "lucide-react";
+import { PiggyBank, Calendar, Sun, Moon } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { TransactionForm } from "@/components/money-balance/transaction-form";
 import { TransactionTable } from "@/components/money-balance/transaction-table";
@@ -9,6 +10,7 @@ import { AIBudgetTool } from "@/components/money-balance/ai-budget-tool";
 import { ProfileSwitcher } from "@/components/money-balance/profile-switcher";
 import type { Transaction, Profile } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
@@ -17,6 +19,7 @@ export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [today, setToday] = useState(new Date());
+  const { setTheme, theme } = useTheme();
 
   useEffect(() => {
     setIsClient(true);
@@ -118,12 +121,23 @@ export default function Home() {
               MoneyBalance
             </h1>
           </div>
-          <ProfileSwitcher 
-            profiles={profiles}
-            currentProfileId={currentProfileId}
-            onCreate={createProfile}
-            onSelect={selectProfile}
-          />
+          <div className="flex items-center gap-2">
+            <ProfileSwitcher 
+              profiles={profiles}
+              currentProfileId={currentProfileId}
+              onCreate={createProfile}
+              onSelect={selectProfile}
+            />
+             <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              >
+                <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                <span className="sr-only">Toggle theme</span>
+              </Button>
+          </div>
         </div>
       </header>
       <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
