@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from "react"
 import { Bar, BarChart, XAxis, YAxis } from "recharts"
 import {
   Card,
@@ -13,10 +14,10 @@ import {
     ChartTooltipContent,
     ChartConfig,
   } from "@/components/ui/chart"
+import { Transaction } from "@/lib/types"
 
 interface OverviewChartProps {
-  income: number;
-  expense: number;
+  transactions: Transaction[];
 }
 
 const chartConfig = {
@@ -30,14 +31,31 @@ const chartConfig = {
     },
   } satisfies ChartConfig
 
-export function OverviewChart({ income, expense }: OverviewChartProps) {
-  const chartData = [
-    {
-      name: "Overview",
-      income,
-      expense,
-    },
-  ]
+export function OverviewChart({ transactions }: OverviewChartProps) {
+    const chartData = useMemo(() => {
+        const dailyData: { [date: string]: { income: number; expense: number } } = {};
+    
+        transactions.forEach((t) => {
+          const date = new Date(t.date).toLocaleDateString('en-CA'); // YYYY-MM-DD
+          if (!dailyData[date]) {
+            dailyData[date] = { income: 0, expense: 0 };
+          }
+          if (t.type === "income") {
+            dailyData[date].income += t.amount;
+          } else {
+            dailyData[date].expense += t.amount;
+          }
+        });
+    
+        return Object.entries(dailyData)
+            .map(([date, { income, expense }]) => ({
+                date: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                income,
+                expense,
+            }))
+            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      }, [transactions]);
+
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("th-TH", {
@@ -54,27 +72,32 @@ export function OverviewChart({ income, expense }: OverviewChartProps) {
         <CardTitle className="font-headline text-2xl">Income vs Expense</CardTitle>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-            <BarChart accessibilityLayer data={chartData} margin={{ top: 20 }}>
-                <XAxis
-                    dataKey="name"
-                    tickLine={false}
-                    tickMargin={10}
-                    axisLine={false}
-                    tickFormatter={(value) => value.slice(0, 3)}
-                />
-                <YAxis tickFormatter={(tick) => formatCurrency(tick as number)} />
-                <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent 
-                        formatter={(value) => formatCurrency(value as number)} 
-                        indicator="dot"
-                    />}
-                />
-                <Bar dataKey="income" fill="var(--color-income)" radius={4} />
-                <Bar dataKey="expense" fill="var(--color-expense)" radius={4} />
-            </BarChart>
-        </ChartContainer>
+        {transactions.length > 0 ? (
+            <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+                <BarChart accessibilityLayer data={chartData} margin={{ top: 20 }}>
+                    <XAxis
+                        dataKey="date"
+                        tickLine={false}
+                        tickMargin={10}
+                        axisLine={false}
+                    />
+                    <YAxis tickFormatter={(tick) => formatCurrency(tick as number)} />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent 
+                            formatter={(value) => formatCurrency(value as number)} 
+                            indicator="dot"
+                        />}
+                    />
+                    <Bar dataKey="income" fill="var(--color-income)" radius={4} />
+                    <Bar dataKey="expense" fill="var(--color-expense)" radius={4} />
+                </BarChart>
+            </ChartContainer>
+        ) : (
+            <div className="text-center text-muted-foreground py-16">
+                <p>No data available for the chart.</p>
+            </div>
+        )}
       </CardContent>
     </Card>
   )

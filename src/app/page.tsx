@@ -283,7 +283,7 @@ export default function Home() {
             </div>
 
             <div className="mb-8">
-                <OverviewChart income={income} expense={expense} />
+                <OverviewChart transactions={transactions} />
             </div>
           </>
         )}
