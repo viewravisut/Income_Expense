@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { PiggyBank, Calendar, Sun, Moon } from "lucide-react";
+import { PiggyBank, Calendar, Sun, Moon, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTheme } from "next-themes";
+import { format, startOfMonth, endOfMonth, isWithinInterval, subMonths, addMonths } from "date-fns";
 
 import { TransactionForm } from "@/components/money-balance/transaction-form";
 import { TransactionTable } from "@/components/money-balance/transaction-table";
@@ -21,13 +22,13 @@ export default function Home() {
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const [today, setToday] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+
   const { setTheme, theme } = useTheme();
   const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsClient(true);
-    setToday(new Date());
 
     const storedProfiles = localStorage.getItem("profiles");
     if (storedProfiles) {
@@ -104,37 +105,52 @@ export default function Home() {
   const selectProfile = (id: string) => {
     setCurrentProfileId(id);
   };
+  
+  const monthlyTransactions = useMemo(() => {
+    const start = startOfMonth(selectedDate);
+    const end = endOfMonth(selectedDate);
+    return transactions.filter(t => isWithinInterval(new Date(t.date), { start, end }));
+  }, [transactions, selectedDate]);
 
   const { income, expense, balance } = useMemo(() => {
-    const income = transactions
+    const income = monthlyTransactions
       .filter((t) => t.type === "income")
       .reduce((acc, t) => acc + t.amount, 0);
-    const expense = transactions
+    const expense = monthlyTransactions
       .filter((t) => t.type === "expense")
       .reduce((acc, t) => acc + t.amount, 0);
     const balance = income - expense;
     return { income, expense, balance };
-  }, [transactions]);
+  }, [monthlyTransactions]);
 
   const dailyAllowance = useMemo(() => {
-    if (!today) return 0;
-    const lastDayOfMonth = new Date(
-      today.getFullYear(),
-      today.getMonth() + 1,
-      0
-    ).getDate();
+    const today = new Date();
+    const isCurrentMonth = today.getFullYear() === selectedDate.getFullYear() && today.getMonth() === selectedDate.getMonth();
+    
+    if (!isCurrentMonth) return 0;
+
+    const lastDayOfMonth = endOfMonth(selectedDate).getDate();
     const remainingDays = lastDayOfMonth - today.getDate() + 1;
+    
     if (balance <= 0 || remainingDays <= 0) {
       return 0;
     }
     return balance / remainingDays;
-  }, [balance, today]);
+  }, [balance, selectedDate]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("th-TH", {
       style: "currency",
       currency: "THB",
     }).format(amount);
+  };
+  
+  const handlePreviousMonth = () => {
+    setSelectedDate(prev => subMonths(prev, 1));
+  };
+
+  const handleNextMonth = () => {
+    setSelectedDate(prev => addMonths(prev, 1));
   };
 
   if (!isClient) {
@@ -235,16 +251,10 @@ export default function Home() {
                   <p className="text-3xl font-bold">
                     {formatCurrency(dailyAllowance)}
                   </p>
-                  {today && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1 pt-1">
                       <Calendar className="h-3 w-3" />
-                      {today.toLocaleDateString("en-US", {
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      For the rest of {format(selectedDate, "MMMM")}
                     </p>
-                  )}
                 </CardContent>
               </Card>
             </div>
@@ -265,17 +275,28 @@ export default function Home() {
               <div className="lg:col-span-2">
                 <Card ref={monthlyOverviewRef}>
                   <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle className="font-headline text-2xl">
-                      Monthly Overview
-                    </CardTitle>
+                    <div className="flex items-center gap-4">
+                        <CardTitle className="font-headline text-2xl">
+                            Monthly Overview
+                        </CardTitle>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={handlePreviousMonth}>
+                                <ChevronLeft className="h-4 w-4" />
+                            </Button>
+                            <span className="font-medium text-lg w-32 text-center">{format(selectedDate, "MMMM yyyy")}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={handleNextMonth}>
+                                <ChevronRight className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
                     <div className="flex items-center gap-2">
-                      <AIBudgetTool transactions={transactions} />
+                      <AIBudgetTool transactions={monthlyTransactions} />
                       <DownloadPDFButton elementRef={monthlyOverviewRef} />
                     </div>
                   </CardHeader>
                   <CardContent>
                     <TransactionTable
-                      transactions={transactions}
+                      transactions={monthlyTransactions}
                       onDelete={deleteTransaction}
                     />
                   </CardContent>
@@ -284,8 +305,8 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                <OverviewChart transactions={transactions} />
-                <CategorySummary transactions={transactions} />
+                <OverviewChart transactions={monthlyTransactions} />
+                <CategorySummary transactions={monthlyTransactions} />
             </div>
           </>
         )}
@@ -293,3 +314,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

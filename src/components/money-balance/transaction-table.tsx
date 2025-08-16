@@ -59,79 +59,83 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
       });
     };
 
-    if (transactions.length === 0) {
-      return (
-        <div className="text-center text-muted-foreground py-16">
-          <p className="font-headline text-xl">No transactions yet.</p>
-          <p>Add your first income or expense to get started!</p>
-        </div>
-      );
-    }
+    const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return (
-      <ScrollArea className="h-[350px]" ref={ref}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-24">Type</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-12"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...transactions].reverse().map((transaction) => (
-              <TableRow key={transaction.id}>
-                <TableCell>
-                  {transaction.type === "income" ? (
-                    <ArrowUpCircle className="h-5 w-5 text-positive" />
-                  ) : (
-                    <ArrowDownCircle className="h-5 w-5 text-negative" />
-                  )}
-                </TableCell>
-                <TableCell className="font-medium">{transaction.category}</TableCell>
-                <TableCell className="text-muted-foreground">{formatDate(transaction.date)}</TableCell>
-                <TableCell
-                  className={cn(
-                    "text-right font-semibold",
-                    transaction.type === "income"
-                      ? "text-positive"
-                      : "text-negative"
-                  )}
-                >
-                  {formatCurrency(transaction.amount)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle className="font-headline">Are you sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This action cannot be undone. This will permanently delete this transaction.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDelete(transaction.id)}>
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </ScrollArea>
+      <div ref={ref}>
+        {transactions.length === 0 ? (
+          <div className="text-center text-muted-foreground py-16 h-[350px] flex flex-col justify-center">
+            <p className="font-headline text-xl">No transactions for this month.</p>
+            <p>Add a new transaction or select a different month.</p>
+          </div>
+        ) : (
+          <ScrollArea className="h-[350px]">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-24">Type</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="w-12"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedTransactions.map((transaction) => (
+                  <TableRow key={transaction.id}>
+                    <TableCell>
+                      {transaction.type === "income" ? (
+                        <ArrowUpCircle className="h-5 w-5 text-positive" />
+                      ) : (
+                        <ArrowDownCircle className="h-5 w-5 text-negative" />
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium capitalize">{transaction.category}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDate(transaction.date)}</TableCell>
+                    <TableCell
+                      className={cn(
+                        "text-right font-semibold",
+                        transaction.type === "income"
+                          ? "text-positive"
+                          : "text-negative"
+                      )}
+                    >
+                      {formatCurrency(transaction.amount)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="font-headline">Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete this transaction.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(transaction.id)}>
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        )}
+      </div>
     );
   }
 );
 
 TransactionTable.displayName = 'TransactionTable';
+
+    
