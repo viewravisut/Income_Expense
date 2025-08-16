@@ -62,14 +62,14 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
     const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return (
-      <div ref={ref} className="h-full flex flex-col">
+      <div ref={ref}>
         {transactions.length === 0 ? (
-          <div className="text-center text-muted-foreground flex-grow flex flex-col justify-center items-center">
+          <div className="text-center text-muted-foreground h-96 flex flex-col justify-center items-center">
             <p className="font-headline text-xl">No transactions for this month.</p>
             <p>Add a new transaction or select a different month.</p>
           </div>
         ) : (
-          <ScrollArea className="flex-grow">
+          <ScrollArea className="h-96">
             <Table>
               <TableHeader>
                 <TableRow>
