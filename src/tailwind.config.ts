@@ -72,8 +72,8 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        positive: "hsl(142 65% 52%)", /* Gentle Green: #A7E39E -> HSL ~ 111, 58, 78. Using a more vibrant one */
-        negative: "hsl(4 84% 60%)", /* Soft Red: #F28B82 -> HSL ~ 4, 84, 73 */
+        positive: "hsl(142 65% 52%)",
+        negative: "hsl(4 84% 60%)",
       },
       borderRadius: {
         lg: "var(--radius)",

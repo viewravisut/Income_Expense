@@ -28,6 +28,12 @@ export default function Home() {
   const monthlyOverviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
+
     const storedProfiles = localStorage.getItem("profiles");
     if (storedProfiles) {
       const initialProfiles = JSON.parse(storedProfiles);
@@ -45,8 +51,7 @@ export default function Home() {
         setCurrentProfileId(initialProfiles[0].id);
       }
     }
-    setIsClient(true);
-  }, []);
+  }, [isClient]);
   
   useEffect(() => {
     if (isClient) {
@@ -129,15 +134,12 @@ export default function Home() {
     const today = new Date();
     const isCurrentMonth = today.getFullYear() === selectedDate.getFullYear() && today.getMonth() === selectedDate.getMonth();
     
-    if (!isCurrentMonth) return 0;
+    if (!isCurrentMonth || balance <= 0) return 0;
 
     const lastDayOfMonth = endOfMonth(selectedDate).getDate();
     const remainingDays = lastDayOfMonth - today.getDate() + 1;
     
-    if (balance <= 0 || remainingDays <= 0) {
-      return 0;
-    }
-    return balance / remainingDays;
+    return remainingDays > 0 ? balance / remainingDays : 0;
   }, [balance, selectedDate]);
 
   const formatCurrency = (amount: number) => {

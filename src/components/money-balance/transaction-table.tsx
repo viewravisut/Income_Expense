@@ -23,7 +23,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "../ui/scroll-area";
 
@@ -34,14 +33,9 @@ interface TransactionTableProps {
 
 export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps>(
   ({ transactions, onDelete }, ref) => {
-    const { toast } = useToast();
 
     const handleDelete = (id: string) => {
       onDelete(id);
-      toast({
-        title: "Transaction Deleted",
-        description: "The transaction has been removed.",
-      });
     };
 
     const formatCurrency = (amount: number) => {
