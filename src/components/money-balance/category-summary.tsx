@@ -9,6 +9,17 @@ interface CategorySummaryProps {
   transactions: Transaction[];
 }
 
+const categoryEmojis: Record<string, string> = {
+    "food": "🍔",
+    "transport": "🚌",
+    "transfer": "💸",
+    "shopping": "🛍️",
+    "entertainment": "🎭",
+    "bills": "🧾",
+    "income": "💰",
+    "other": "✍️",
+};
+
 export function CategorySummary({ transactions }: CategorySummaryProps) {
   const { categorySummary, totalExpense } = useMemo(() => {
     const expenseTransactions = transactions.filter((t) => t.type === "expense");
@@ -45,6 +56,12 @@ export function CategorySummary({ transactions }: CategorySummaryProps) {
       maximumFractionDigits: 2,
     }).format(amount);
   };
+  
+  const getCategoryDisplay = (category: string) => {
+    const lowerCaseCategory = category.toLowerCase();
+    const emoji = categoryEmojis[lowerCaseCategory] || categoryEmojis['other'];
+    return `${emoji} ${category}`;
+}
 
   return (
     <Card>
@@ -59,7 +76,7 @@ export function CategorySummary({ transactions }: CategorySummaryProps) {
             {categorySummary.map((item) => (
               <div key={item.category}>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="font-medium capitalize">{item.category}</span>
+                  <span className="font-medium capitalize">{getCategoryDisplay(item.category)}</span>
                   <span className="text-sm text-muted-foreground">
                     {formatCurrency(item.amount)} ({item.percentage.toFixed(1)}%)
                   </span>

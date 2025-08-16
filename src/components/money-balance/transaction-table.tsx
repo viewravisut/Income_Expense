@@ -31,6 +31,17 @@ interface TransactionTableProps {
   onDelete: (id: string) => void;
 }
 
+const categoryEmojis: Record<string, string> = {
+    "food": "🍔",
+    "transport": "🚌",
+    "transfer": "💸",
+    "shopping": "🛍️",
+    "entertainment": "🎭",
+    "bills": "🧾",
+    "income": "💰",
+    "other": "✍️",
+};
+
 export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps>(
   ({ transactions, onDelete }, ref) => {
 
@@ -52,6 +63,12 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
         day: 'numeric',
       });
     };
+
+    const getCategoryDisplay = (category: string) => {
+        const lowerCaseCategory = category.toLowerCase();
+        const emoji = categoryEmojis[lowerCaseCategory] || categoryEmojis['other'];
+        return `${emoji} ${category}`;
+    }
 
     const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
@@ -84,7 +101,7 @@ export const TransactionTable = forwardRef<HTMLDivElement, TransactionTableProps
                         <ArrowDownCircle className="h-5 w-5 text-negative" />
                       )}
                     </TableCell>
-                    <TableCell className="font-medium capitalize">{transaction.category}</TableCell>
+                    <TableCell className="font-medium capitalize">{getCategoryDisplay(transaction.category)}</TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(transaction.date)}</TableCell>
                     <TableCell
                       className={cn(
