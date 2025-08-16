@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   category: z
@@ -63,7 +62,6 @@ const categories = [
   ];
 
 export function TransactionForm({ onSubmit }: TransactionFormProps) {
-  const { toast } = useToast();
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -100,10 +98,6 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
         amount: data.amount,
     });
     form.reset();
-    toast({
-      title: "Transaction Added",
-      description: "Your transaction has been successfully recorded.",
-    });
   };
 
   return (
