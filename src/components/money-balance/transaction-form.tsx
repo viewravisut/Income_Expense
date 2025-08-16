@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,21 +27,38 @@ import { useToast } from "@/hooks/use-toast";
 const formSchema = z.object({
   category: z
     .string()
-    .min(2, { message: "Category must be at least 2 characters." })
-    .max(50, { message: "Category must be 50 characters or less." }),
+    .min(1, { message: "Please select or enter a category." }),
+  customCategory: z.string().optional(),
   amount: z.coerce
     .number({ invalid_type_error: "Please enter a valid amount." })
     .positive({ message: "Amount must be a positive number." }),
   type: z.enum(["income", "expense"], {
     required_error: "Please select a transaction type.",
   }),
+}).refine(data => {
+    if (data.category === 'other' && !data.customCategory) {
+        return false;
+    }
+    return true;
+}, {
+    message: "Please specify the category",
+    path: ["customCategory"],
 });
+
 
 type TransactionFormValues = z.infer<typeof formSchema>;
 
 interface TransactionFormProps {
-  onSubmit: (data: TransactionFormValues) => void;
+  onSubmit: (data: Omit<TransactionFormValues, 'customCategory'>) => void;
 }
+
+const categories = [
+    { value: "food", label: "🍔 Food" },
+    { value: "transport", label: "🚌 Transport" },
+    { value: "transfer", label: "💸 Transfer" },
+    { value: "shopping", label: "🛍️ Shopping" },
+    { value: "other", label: "✍️ Other" },
+  ];
 
 export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const { toast } = useToast();
@@ -50,11 +68,19 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
       category: "",
       amount: undefined,
       type: "expense",
+      customCategory: "",
     },
   });
 
+  const selectedCategory = form.watch("category");
+
   const handleSubmit = (data: TransactionFormValues) => {
-    onSubmit(data);
+    const finalCategory = data.category === 'other' ? data.customCategory! : data.category;
+    onSubmit({
+        type: data.type,
+        category: finalCategory,
+        amount: data.amount,
+    });
     form.reset();
     toast({
       title: "Transaction Added",
@@ -71,7 +97,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Type</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a transaction type" />
@@ -92,13 +118,43 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Category</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Salary, Groceries" {...field} />
-              </FormControl>
+              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                    {form.getValues("type") === 'income' ? (
+                         <SelectItem value="income">💰 Income</SelectItem>
+                    ) : (
+                        categories.map((cat) => (
+                            <SelectItem key={cat.value} value={cat.value}>
+                                {cat.label}
+                            </SelectItem>
+                        ))
+                    )}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
         />
+        {selectedCategory === 'other' && (
+            <FormField
+            control={form.control}
+            name="customCategory"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Specify Category</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., Bills, Entertainment" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="amount"
