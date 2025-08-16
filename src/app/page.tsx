@@ -18,19 +18,32 @@ export default function Home() {
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const [today, setToday] = useState(new Date());
+  const [today, setToday] = useState<Date | null>(null);
   const { setTheme, theme } = useTheme();
 
   useEffect(() => {
     setIsClient(true);
+    setToday(new Date());
+
     const storedProfiles = localStorage.getItem("profiles");
-    if (storedProfiles) {
-      setProfiles(JSON.parse(storedProfiles));
-    }
+    const initialProfiles = storedProfiles ? JSON.parse(storedProfiles) : [];
+    setProfiles(initialProfiles);
+
     const storedProfileId = localStorage.getItem("currentProfileId");
     if (storedProfileId) {
-      setCurrentProfileId(JSON.parse(storedProfileId));
+        const parsedProfileId = JSON.parse(storedProfileId);
+        // Ensure the stored profile ID is valid
+        if (initialProfiles.some((p: Profile) => p.id === parsedProfileId)) {
+            setCurrentProfileId(parsedProfileId);
+        } else if (initialProfiles.length > 0) {
+            setCurrentProfileId(initialProfiles[0].id);
+        } else {
+            setCurrentProfileId(null);
+        }
+    } else if (initialProfiles.length > 0) {
+        setCurrentProfileId(initialProfiles[0].id);
     }
+
     const timer = setInterval(() => setToday(new Date()), 1000 * 60); // Update date every minute
     return () => clearInterval(timer);
   }, []);
@@ -50,6 +63,8 @@ export default function Home() {
       } else {
         setTransactions([]);
       }
+    } else if (isClient && !currentProfileId) {
+        setTransactions([]);
     }
   }, [currentProfileId, isClient]);
 
@@ -96,6 +111,7 @@ export default function Home() {
   }, [transactions]);
   
   const dailyAllowance = useMemo(() => {
+    if (!today) return 0;
     const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     const remainingDays = lastDayOfMonth - today.getDate() + 1;
     if (balance <= 0 || remainingDays <= 0) {
@@ -110,6 +126,10 @@ export default function Home() {
       currency: "THB",
     }).format(amount);
   };
+
+  if (!isClient) {
+    return null; // Render nothing on the server
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -141,7 +161,7 @@ export default function Home() {
         </div>
       </header>
       <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
-        {!currentProfileId && isClient ? (
+        {!currentProfileId ? (
           <Card className="text-center p-8">
             <CardTitle className="font-headline text-2xl mb-4">Welcome to MoneyBalance</CardTitle>
             <CardContent>
@@ -189,10 +209,12 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold">{formatCurrency(dailyAllowance)}</p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1 pt-1">
-                    <Calendar className="h-3 w-3" />
-                    {today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                  </p>
+                  {today && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 pt-1">
+                      <Calendar className="h-3 w-3" />
+                      {today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -217,13 +239,10 @@ export default function Home() {
                     <AIBudgetTool transactions={transactions} />
                   </CardHeader>
                   <CardContent>
-                    {isClient && (
-                      <TransactionTable
-                        transactions={transactions}
-                        onDelete={deleteTransaction}
-                      />
-                    )}
-                    {!isClient && <p>Loading transactions...</p>}
+                    <TransactionTable
+                      transactions={transactions}
+                      onDelete={deleteTransaction}
+                    />
                   </CardContent>
                 </Card>
               </div>
