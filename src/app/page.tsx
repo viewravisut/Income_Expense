@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { PiggyBank } from "lucide-react";
+import { PiggyBank, Calendar, Sun } from "lucide-react";
 
 import { TransactionForm } from "@/components/money-balance/transaction-form";
 import { TransactionTable } from "@/components/money-balance/transaction-table";
@@ -16,6 +16,7 @@ export default function Home() {
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const [today, setToday] = useState(new Date());
 
   useEffect(() => {
     setIsClient(true);
@@ -27,6 +28,8 @@ export default function Home() {
     if (storedProfileId) {
       setCurrentProfileId(JSON.parse(storedProfileId));
     }
+    const timer = setInterval(() => setToday(new Date()), 1000 * 60); // Update date every minute
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -88,6 +91,15 @@ export default function Home() {
     const balance = income - expense;
     return { income, expense, balance };
   }, [transactions]);
+  
+  const dailyAllowance = useMemo(() => {
+    const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const remainingDays = lastDayOfMonth - today.getDate() + 1;
+    if (balance <= 0 || remainingDays <= 0) {
+      return 0;
+    }
+    return balance / remainingDays;
+  }, [balance, today]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("th-TH", {
@@ -124,7 +136,7 @@ export default function Home() {
           </Card>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <Card>
                 <CardHeader>
                   <CardTitle className="font-headline text-xl">Total Income</CardTitle>
@@ -153,6 +165,19 @@ export default function Home() {
                     )}
                   >
                     {formatCurrency(balance)}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="font-headline text-xl">Daily Allowance</CardTitle>
+                   <Sun className="h-5 w-5 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold">{formatCurrency(dailyAllowance)}</p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1 pt-1">
+                    <Calendar className="h-3 w-3" />
+                    {today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                   </p>
                 </CardContent>
               </Card>
