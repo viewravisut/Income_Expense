@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { OverviewChart } from "@/components/money-balance/overview-chart";
+import { CategorySummary } from "@/components/money-balance/category-summary";
 
 export default function Home() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -282,8 +283,9 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="mb-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 <OverviewChart transactions={transactions} />
+                <CategorySummary transactions={transactions} />
             </div>
           </>
         )}
