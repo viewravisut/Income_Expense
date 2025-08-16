@@ -259,9 +259,9 @@ export default function Home() {
               </Card>
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 lg:items-stretch gap-8 mb-8">
               <div className="lg:col-span-1">
-                <Card>
+                <Card className="h-full">
                   <CardHeader>
                     <CardTitle className="font-headline text-2xl">
                       Add Transaction
@@ -273,7 +273,7 @@ export default function Home() {
                 </Card>
               </div>
               <div className="lg:col-span-2">
-                <Card ref={monthlyOverviewRef}>
+                <Card ref={monthlyOverviewRef} className="h-full">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-4">
                         <CardTitle className="font-headline text-2xl">
